@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诗人数据测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .poet-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 10px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .poet-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .poet-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .info-item {
+            padding: 5px 0;
+        }
+        .info-label {
+            font-weight: bold;
+            color: #666;
+        }
+        .works-list, .traits-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+        }
+        .work-item, .trait-item {
+            background: #e3f2fd;
+            padding: 3px 8px;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+        .trait-item {
+            background: #f3e5f5;
+        }
+        .description {
+            margin-top: 15px;
+            line-height: 1.6;
+            color: #555;
+        }
+        .test-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        .test-button:hover {
+            background: #45a049;
+        }
+        .status {
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .loading { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <h1>诗人数据测试页面</h1>
+    <div>
+        <button class="test-button" onclick="testAllPoets()">测试所有诗人</button>
+        <button class="test-button" onclick="clearResults()">清除结果</button>
+        <span id="status" class="status"></span>
+    </div>
+    <div id="results"></div>
+
+    <script>
+        const poets = [
+            { id: 'libai', name: '李白', dynasty: '唐' },
+            { id: 'dufu', name: '杜甫', dynasty: '唐' },
+            { id: 'baijuyi', name: '白居易', dynasty: '唐' },
+            { id: 'wangwei', name: '王维', dynasty: '唐' },
+            { id: 'censhen', name: '岑参', dynasty: '唐' },
+            { id: 'lihe', name: '李贺', dynasty: '唐' },
+            { id: 'lisangyin', name: '李商隐', dynasty: '唐' },
+            { id: 'menghaoran', name: '孟浩然', dynasty: '唐' },
+            { id: 'wangchangling', name: '王昌龄', dynasty: '唐' },
+            { id: 'yuanzhen', name: '元稹', dynasty: '唐' },
+            { id: 'yuxuanji', name: '鱼玄机', dynasty: '唐' }
+        ];
+
+        async function testPoet(poet) {
+            try {
+                const response = await fetch(`/api/poet/profile?poetName=${encodeURIComponent(poet.name)}&dynasty=${poet.dynasty}`);
+                const result = await response.json();
+                
+                if (result.success && result.data) {
+                    return { success: true, data: result.data };
+                } else {
+                    return { success: false, error: result.error || '未知错误' };
+                }
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        function createPoetCard(poet, result) {
+            const card = document.createElement('div');
+            card.className = 'poet-card';
+            
+            const statusClass = result.success ? 'success' : 'error';
+            const statusText = result.success ? '✓ 成功' : '✗ 失败';
+            
+            let content = `
+                <div class="poet-name">
+                    ${poet.name}
+                    <span class="status ${statusClass}">${statusText}</span>
+                </div>
+            `;
+            
+            if (result.success) {
+                const data = result.data;
+                content += `
+                    <div class="poet-info">
+                        <div class="info-item">
+                            <span class="info-label">朝代:</span> ${data.dynasty}
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">号:</span> ${data.alias}
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">生卒年:</span> ${data.years}
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">千古绝句:</span> ${data.quote}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="info-label">代表作品:</div>
+                        <div class="works-list">
+                            ${data.works.map(work => `<span class="work-item">${work}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="info-label">人物性格:</div>
+                        <div class="traits-list">
+                            ${data.traits.map(trait => `<span class="trait-item">${trait}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div class="description">
+                        <div class="info-label">人物介绍:</div>
+                        ${data.description}
+                    </div>
+                `;
+            } else {
+                content += `<div style="color: red;">错误: ${result.error}</div>`;
+            }
+            
+            card.innerHTML = content;
+            return card;
+        }
+
+        async function testAllPoets() {
+            const resultsDiv = document.getElementById('results');
+            const statusDiv = document.getElementById('status');
+            
+            resultsDiv.innerHTML = '';
+            statusDiv.textContent = '正在测试...';
+            statusDiv.className = 'status loading';
+            
+            for (const poet of poets) {
+                const result = await testPoet(poet);
+                const card = createPoetCard(poet, result);
+                resultsDiv.appendChild(card);
+            }
+            
+            statusDiv.textContent = '测试完成';
+            statusDiv.className = 'status success';
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('status').textContent = '';
+            document.getElementById('status').className = 'status';
+        }
+
+        // 页面加载时自动测试
+        window.onload = function() {
+            testAllPoets();
+        };
+    </script>
+</body>
+</html>
